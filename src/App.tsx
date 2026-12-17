@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatEther, isAddress } from 'viem'
 import { client } from './client'
+import { normalize } from 'viem/ens'
 
 function App() {
   const [address, setAddress] = useState('')
@@ -11,15 +12,26 @@ function App() {
   async function checkBalance() {
     setError('')
     setBalance('')
-
-    if (!isAddress(address)) {
-      setError('That is not a valid Ethereum address')
-      return
-    }
-
     setLoading(true)
+
     try {
-      const wei = await client.getBalance({ address: address })
+      let target: string = address
+
+      if (address.endsWith('.eth')) {
+        const resolved = await client.getEnsAddress({ name: normalize(address) })
+        if (!resolved) {
+          setError('That ENS name does not exist')
+          return
+        }
+        target = resolved
+      }
+
+      if (!isAddress(target)) {
+        setError('That is not a valid Ethereum address or ENS name')
+        return
+      }
+
+      const wei = await client.getBalance({ address: target })
       setBalance(formatEther(wei))
     } catch {
       setError('Could not fetch the balance. Try again.')
@@ -34,7 +46,7 @@ function App() {
       <input
         value={address}
         onChange={(e) => setAddress(e.target.value)}
-        placeholder="0x..."
+        placeholder="0x... or name.eth"
       />
       <button onClick={checkBalance} disabled={loading}>
         {loading ? 'Loading...' : 'Check balance'}
