@@ -1,21 +1,31 @@
 import { useState } from 'react'
 import { erc20Abi, formatEther, formatUnits, isAddress } from 'viem'
-import { client } from './client'
 import { normalize } from 'viem/ens'
+import { client } from './client'
 
-const USDC_ADDRESS = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+const TOKENS = [
+  { symbol: 'USDC', address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', decimals: 6 },
+  { symbol: 'USDT', address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', decimals: 6 },
+  { symbol: 'DAI', address: '0x6B175474E89094C44Da98b954EedeAC495271d0F', decimals: 18 },
+  { symbol: 'WBTC', address: '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599', decimals: 8 },
+] as const
+
+type TokenBalance = {
+  symbol: string
+  amount: string
+}
 
 function App() {
   const [address, setAddress] = useState('')
   const [balance, setBalance] = useState('')
+  const [tokenBalances, setTokenBalances] = useState<TokenBalance[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [usdcBalance, setUsdcBalance] = useState('')
 
   async function checkBalance() {
     setError('')
     setBalance('')
-    setUsdcBalance('')
+    setTokenBalances([])
     setLoading(true)
 
     try {
@@ -37,13 +47,19 @@ function App() {
 
       const wei = await client.getBalance({ address: target })
       setBalance(formatEther(wei))
-      const usdc = await client.readContract({
-        address: USDC_ADDRESS,
-        abi: erc20Abi,
-        functionName: 'balanceOf',
-        args: [target],
-      })
-      setUsdcBalance(formatUnits(usdc, 6))
+
+      const results = await Promise.all(
+        TOKENS.map(async (token) => {
+          const raw = await client.readContract({
+            address: token.address,
+            abi: erc20Abi,
+            functionName: 'balanceOf',
+            args: [target],
+          })
+          return { symbol: token.symbol, amount: formatUnits(raw, token.decimals) }
+        })
+      )
+      setTokenBalances(results)
     } catch {
       setError('Could not fetch the balance. Try again.')
     } finally {
@@ -65,7 +81,11 @@ function App() {
 
       {error && <p style={{ color: 'red' }}>{error}</p>}
       {balance && <p>{balance} ETH</p>}
-      {usdcBalance && <p>{usdcBalance} USDC</p>}
+      {tokenBalances.map((token) => (
+        <p key={token.symbol}>
+          {token.amount} {token.symbol}
+        </p>
+      ))}
     </div>
   )
 }
