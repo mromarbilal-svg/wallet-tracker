@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { erc20Abi, formatEther, formatUnits, isAddress } from 'viem'
+import { createWalletClient, custom, erc20Abi, formatEther, formatUnits, isAddress } from 'viem'
+import { mainnet } from 'viem/chains'
+import 'viem/window'
 import { normalize } from 'viem/ens'
 import { client } from './client'
 
@@ -21,6 +23,26 @@ function App() {
   const [tokenBalances, setTokenBalances] = useState<TokenBalance[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  async function connectWallet() {
+    setError('')
+
+    if (!window.ethereum) {
+      setError('MetaMask is not installed')
+      return
+    }
+
+    try {
+      const walletClient = createWalletClient({
+        chain: mainnet,
+        transport: custom(window.ethereum),
+      })
+      const [account] = await walletClient.requestAddresses()
+      setAddress(account)
+    } catch {
+      setError('Wallet connection was rejected')
+    }
+  }
 
   async function checkBalance() {
     setError('')
@@ -70,6 +92,7 @@ function App() {
   return (
     <div>
       <h1>Wallet Tracker</h1>
+      <button onClick={connectWallet}>Connect Wallet</button>
       <input
         value={address}
         onChange={(e) => setAddress(e.target.value)}
