@@ -17,6 +17,10 @@ type TokenBalance = {
   amount: string
 }
 
+function formatAmount(value: string) {
+  return Number(value).toLocaleString('en-US', { maximumFractionDigits: 4 })
+}
+
 function App() {
   const [address, setAddress] = useState('')
   const [balance, setBalance] = useState('')
@@ -113,11 +117,11 @@ function App() {
 
       {balance && (
         <div className="card">
-          <p className="eth">{balance} ETH</p>
+          <p className="eth">{formatAmount(balance)} ETH</p>
           {tokenBalances.map((token) => (
             <div className="token" key={token.symbol}>
               <span className="token-symbol">{token.symbol}</span>
-              <span>{token.amount}</span>
+              <span>{formatAmount(token.amount)}</span>
             </div>
           ))}
         </div>
