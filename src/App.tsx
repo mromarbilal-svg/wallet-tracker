@@ -90,25 +90,38 @@ function App() {
   }
 
   return (
-    <div>
-      <h1>Wallet Tracker</h1>
-      <button onClick={connectWallet}>Connect Wallet</button>
-      <input
-        value={address}
-        onChange={(e) => setAddress(e.target.value)}
-        placeholder="0x... or name.eth"
-      />
-      <button onClick={checkBalance} disabled={loading}>
-        {loading ? 'Loading...' : 'Check balance'}
-      </button>
+    <div className="app">
+      <div className="header">
+        <h1>Wallet Tracker</h1>
+        <button className="secondary" onClick={connectWallet}>
+          Connect Wallet
+        </button>
+      </div>
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      {balance && <p>{balance} ETH</p>}
-      {tokenBalances.map((token) => (
-        <p key={token.symbol}>
-          {token.amount} {token.symbol}
-        </p>
-      ))}
+      <div className="search">
+        <input
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="0x... or name.eth"
+        />
+        <button onClick={checkBalance} disabled={loading}>
+          {loading ? 'Loading...' : 'Check balance'}
+        </button>
+      </div>
+
+      {error && <p className="error">{error}</p>}
+
+      {balance && (
+        <div className="card">
+          <p className="eth">{balance} ETH</p>
+          {tokenBalances.map((token) => (
+            <div className="token" key={token.symbol}>
+              <span className="token-symbol">{token.symbol}</span>
+              <span>{token.amount}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
