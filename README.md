@@ -2,7 +2,7 @@
 
 Look up any Ethereum address or ENS name and see its ETH and token balances, read live from the blockchain.
 
-**Live demo:** https://your-link.vercel.app
+**Live demo:** https://wallet-tracker-rose-nine.vercel.app
 
 ![Wallet Tracker screenshot](docs/screenshot.png)
 
