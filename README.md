@@ -1,75 +1,40 @@
-# React + TypeScript + Vite
+# Wallet Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Look up any Ethereum address or ENS name and see its ETH and token balances, read live from the blockchain.
 
-Currently, two official plugins are available:
+**Live demo:** https://your-link.vercel.app
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+![Wallet Tracker screenshot](docs/screenshot.png)
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Look up any Ethereum address or ENS name (like `vitalik.eth`)
+- ETH balance plus ERC-20 token balances (USDC, USDT, DAI, WBTC)
+- Connect your MetaMask wallet to see your own balances
+- Input validation, loading state and error handling
 
-## Expanding the ESLint configuration
+## Tech Stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- React + TypeScript (Vite)
+- [viem](https://viem.sh) for talking to Ethereum
+- Deployed on Vercel
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## How it works
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- A **public client** reads from Ethereum mainnet through a public RPC node. No wallet or API key is needed to read.
+- ENS names are resolved to addresses with `getEnsAddress`, which reads the ENS smart contracts.
+- Token balances come from calling `balanceOf` on each token's ERC-20 contract with `readContract`. All tokens are fetched in parallel with `Promise.all`.
+- Raw amounts are converted with each token's own decimals (6 for USDC, 18 for DAI and so on), and only rounded for display.
+- **Connect Wallet** uses a wallet client through MetaMask (`window.ethereum`). The app only ever receives the public address, never a private key.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Running it locally
 
-```
+    git clone https://github.com/mromarbilal-svg/wallet-tracker.git
+    cd wallet-tracker
+    npm install
+    npm run dev
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Next steps
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+- Support more chains (Base, Arbitrum, Polygon)
+- Show recent transactions
