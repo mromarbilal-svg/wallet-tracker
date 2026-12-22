@@ -1,16 +1,10 @@
 import { useState } from 'react'
-import { createWalletClient, custom, erc20Abi, formatEther, formatUnits, isAddress } from 'viem'
+import { createWalletClient, custom, erc20Abi, formatUnits, isAddress } from 'viem'
 import { mainnet } from 'viem/chains'
 import 'viem/window'
 import { normalize } from 'viem/ens'
-import { client } from './client'
-
-const TOKENS = [
-  { symbol: 'USDC', address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', decimals: 6 },
-  { symbol: 'USDT', address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', decimals: 6 },
-  { symbol: 'DAI', address: '0x6B175474E89094C44Da98b954EedeAC495271d0F', decimals: 18 },
-  { symbol: 'WBTC', address: '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599', decimals: 8 },
-] as const
+import { CHAINS } from './chains'
+import { client, getClient } from './client'
 
 type TokenBalance = {
   symbol: string
@@ -23,10 +17,21 @@ function formatAmount(value: string) {
 
 function App() {
   const [address, setAddress] = useState('')
+  const [chainIndex, setChainIndex] = useState(0)
   const [balance, setBalance] = useState('')
   const [tokenBalances, setTokenBalances] = useState<TokenBalance[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  const selected = CHAINS[chainIndex]
+  const nativeCurrency = selected.chain.nativeCurrency
+
+  function changeChain(index: number) {
+    setChainIndex(index)
+    setBalance('')
+    setTokenBalances([])
+    setError('')
+  }
 
   async function connectWallet() {
     setError('')
@@ -71,18 +76,20 @@ function App() {
         return
       }
 
-      const wei = await client.getBalance({ address: target })
-      setBalance(formatEther(wei))
+      const chainClient = getClient(selected.chain)
+
+      const raw = await chainClient.getBalance({ address: target })
+      setBalance(formatUnits(raw, nativeCurrency.decimals))
 
       const results = await Promise.all(
-        TOKENS.map(async (token) => {
-          const raw = await client.readContract({
+        selected.tokens.map(async (token) => {
+          const tokenRaw = await chainClient.readContract({
             address: token.address,
             abi: erc20Abi,
             functionName: 'balanceOf',
             args: [target],
           })
-          return { symbol: token.symbol, amount: formatUnits(raw, token.decimals) }
+          return { symbol: token.symbol, amount: formatUnits(tokenRaw, token.decimals) }
         })
       )
       setTokenBalances(results)
@@ -103,6 +110,13 @@ function App() {
       </div>
 
       <div className="search">
+        <select value={chainIndex} onChange={(e) => changeChain(Number(e.target.value))}>
+          {CHAINS.map((c, index) => (
+            <option key={c.name} value={index}>
+              {c.name}
+            </option>
+          ))}
+        </select>
         <input
           value={address}
           onChange={(e) => setAddress(e.target.value)}
@@ -117,7 +131,9 @@ function App() {
 
       {balance && (
         <div className="card">
-          <p className="eth">{formatAmount(balance)} ETH</p>
+          <p className="eth">
+            {formatAmount(balance)} {nativeCurrency.symbol}
+          </p>
           {tokenBalances.map((token) => (
             <div className="token" key={token.symbol}>
               <span className="token-symbol">{token.symbol}</span>

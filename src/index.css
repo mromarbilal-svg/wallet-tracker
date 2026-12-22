@@ -107,3 +107,13 @@ button:disabled {
 .token-symbol {
   color: #9aa3b2;
 }
+
+select {
+  padding: 12px;
+  border: 1px solid #2a2f3a;
+  border-radius: 10px;
+  background: #171a22;
+  color: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
